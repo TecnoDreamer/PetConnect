@@ -18,7 +18,12 @@ import '../providers/pet_providers.dart';
 /// Aplicado no router (app_router.dart), então vale também para links
 /// antigos e navegação direta, não só para os botões visíveis. Também
 /// confere se o pet é do tutor autenticado (RF12).
-class PetSituacaoGuard extends ConsumerWidget {
+///
+/// Pet que não existe mais (excluído neste aparelho, em outro ou por um link
+/// antigo) leva para "Meus Pets" (`/home`), onde estão os perfis que
+/// restaram, em vez de deixar o tutor numa tela sem saída. Pet de outro
+/// tutor continua com "Pet não encontrado.".
+class PetSituacaoGuard extends ConsumerStatefulWidget {
   const PetSituacaoGuard({
     super.key,
     required this.petId,
@@ -31,9 +36,28 @@ class PetSituacaoGuard extends ConsumerWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final petAsync = ref.watch(petProvider(petId));
+  ConsumerState<PetSituacaoGuard> createState() => _PetSituacaoGuardState();
+}
+
+class _PetSituacaoGuardState extends ConsumerState<PetSituacaoGuard> {
+  bool _levandoParaMeusPets = false;
+
+  /// Navega depois do quadro atual: o guard não troca de rota no meio de um
+  /// build. Uma vez só, mesmo que o build se repita até a troca.
+  void _irParaMeusPets() {
+    if (_levandoParaMeusPets) return;
+    _levandoParaMeusPets = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.go('/home');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final petAsync = ref.watch(petProvider(widget.petId));
     final uid = ref.watch(currentUsuarioProvider).valueOrNull?.id;
+    final exige = widget.exige;
+    final child = widget.child;
 
     return petAsync.when(
       loading: () =>
@@ -42,7 +66,12 @@ class PetSituacaoGuard extends ConsumerWidget {
       // mensagem — o guard só bloqueia quando sabe a situação.
       error: (_, __) => child,
       data: (pet) {
-        if (pet == null || pet.userId != uid) {
+        if (pet == null) {
+          _irParaMeusPets();
+          return const _Moldura(
+              child: Center(child: CircularProgressIndicator()));
+        }
+        if (pet.userId != uid) {
           return const _Moldura(child: _Aviso(mensagem: 'Pet não encontrado.'));
         }
         if (exige == null || pet.situacao == exige) return child;

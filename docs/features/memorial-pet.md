@@ -140,7 +140,9 @@ sem evento, ou o contrário).
 
   Isso vale para links diretos e antigos, não só para os botões. Um pet
   bloqueado mostra uma mensagem e o caminho certo ("Abrir memorial" ou
-  "Abrir perfil"). Pet de outra conta mostra "Pet não encontrado."
+  "Abrir perfil"). Pet de outra conta mostra "Pet não encontrado." Pet que
+  não existe mais (excluído neste aparelho, em outro ou por link antigo)
+  leva para "Meus Pets" (`/home`).
 - **Mutações clínicas:** as telas de cadastro/edição de vacina, consulta,
   histórico e localização não abrem para pet falecido, então nenhum fluxo
   do tutor grava registros novos. Bloquear também nas regras do Firestore

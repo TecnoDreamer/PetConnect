@@ -196,9 +196,18 @@ class _PetSettingsScreenState extends ConsumerState<PetSettingsScreen> {
       ),
     );
 
-    if (confirmou != true || _excluindo) return;
+    if (confirmou != true || _excluindo || !mounted) return;
 
     setState(() => _excluindo = true);
+
+    // Pegos antes de esperar a exclusão: o Firestore avisa que o pet sumiu
+    // assim que a exclusão é gravada no aparelho, antes de o servidor
+    // confirmar, e o guard da rota tira esta tela do ar nesse momento.
+    // Depois disso `ref` e `context` não valem mais; o roteador, o container
+    // e o mensageiro do app continuam valendo.
+    final router = GoRouter.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final mensagens = ScaffoldMessenger.of(context);
 
     // Antes de excluir, enquanto a API ainda acha o pet no Firestore para
     // conferir o dono: pets no Firestore com a API do QR apagam lá a página
@@ -219,23 +228,26 @@ class _PetSettingsScreenState extends ConsumerState<PetSettingsScreen> {
     }
 
     try {
-      await ref.read(petRepositoryProvider).deletePet(pet.id);
+      await container.read(petRepositoryProvider).deletePet(pet.id);
       // O rascunho do cartaz de desaparecido fica neste aparelho; sai junto.
       // O pet já foi excluído: uma falha aqui não vira erro para o tutor.
       try {
-        await ref.read(rascunhoCartazStoreProvider).apagar(pet.userId, pet.id);
+        await container
+            .read(rascunhoCartazStoreProvider)
+            .apagar(pet.userId, pet.id);
       } catch (_) {}
-      ref.invalidate(petsProvider);
-      if (mounted) context.go('/home');
+      container.invalidate(petsProvider);
+      // Volta para "Meus Pets" mesmo que esta tela já tenha saído do ar.
+      router.go('/home');
     } catch (_) {
-      if (mounted) {
-        setState(() => _excluindo = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content:
-                  Text('Não foi possível excluir o pet. Tente novamente.')),
-        );
-      }
+      // Se o servidor recusar, o Firestore desfaz a exclusão no aparelho e o
+      // pet volta para a lista; o aviso aparece mesmo que esta tela já tenha
+      // saído do ar.
+      if (mounted) setState(() => _excluindo = false);
+      mensagens.showSnackBar(
+        const SnackBar(
+            content: Text('Não foi possível excluir o pet. Tente novamente.')),
+      );
     }
   }
 
