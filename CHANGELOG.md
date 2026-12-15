@@ -168,6 +168,15 @@ lojas ainda; as entradas abaixo estão agrupadas por entrega.
 
 ### Corrigido
 
+- Depois de excluir um pet, o app volta para "Meus Pets". Antes, o tutor
+  podia ficar parado em "Pet não encontrado.": o Firestore avisa que o pet
+  sumiu assim que a exclusão é gravada no aparelho, o guard da rota tirava a
+  tela de configurações do ar e a navegação para a Home não acontecia. Pelo
+  mesmo motivo, o rascunho do cartaz do pet excluído podia ficar no
+  aparelho; agora sai junto. Também vale para pet excluído em outro aparelho
+  com o perfil aberto e para link antigo de um pet que não existe mais. Pet
+  de outro tutor continua com "Pet não encontrado.". Se o servidor recusar a
+  exclusão, o pet volta para a lista e o aviso de erro aparece.
 - "Sem conexão com o servidor" ao voltar para o app: no Android, a rede do
   app é cortada em segundo plano e a primeira chamada à API depois da volta
   podia falhar com a internet boa. Agora uma falha de rede em consultas e
