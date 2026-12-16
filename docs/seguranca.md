@@ -98,6 +98,17 @@ proposta de regras pendente de aprovação e riscos em
 `docs/security/memorial-pet.md`; retenção em
 `docs/privacy/retencao-pets-falecidos.md`.
 
+## Modo Perdido do pet
+
+Só o dono marca e encerra o Modo Perdido (regra de `update` de `Pets`),
+com evento em `eventosSituacao`. As regras aceitam só `ATIVO`,
+`DESAPARECIDO` e `FALECIDO`, pet novo nasce `ATIVO` e pet no Memorial não
+vira perdido. A página pública mostra "Este pet está perdido" só quando o
+tutor publicou a página com consentimento (ADR 0008); sem isso, a resposta
+da API continua neutra. Local, data e recompensa do desaparecimento ficam
+só no rascunho do cartaz, no aparelho. Detalhes em
+`docs/features/modo-perdido.md` e ADR 0010.
+
 ## Dados sensíveis e LGPD
 
 - Dados coletados: nome/e-mail/telefone do tutor, dados do pet, histórico médico. Finalidade: identificação de pets perdidos e gestão de saúde do pet — deve constar em uma política de privacidade (fora do escopo desta fase, mas necessária antes de lançar).
@@ -117,4 +128,6 @@ proposta de regras pendente de aprovação e riscos em
 | Enumeração de pets via QR | IDs não sequenciais + Cloud Function controlando o que é exposto |
 | Tutor A acessando pet do Tutor B via manipulação de rota no app | Firestore Security Rules bloqueiam no servidor, independente da UI (CT10) |
 | QR code fotografado/reutilizado indevidamente após perda de acesso ao pet (ex: pet vendido/doado) | Regeneração de QR code (RF19) invalida o anterior |
+| Alguém usa o QR de um pet perdido para extorquir o tutor ("pague para devolver") | A página não mostra recompensa nem local; o tutor decide o que publica; o app não intermedeia pagamento. Orientação no roteiro de validação |
+| Outra conta marca ou desmarca o pet de alguém como perdido | Regra de `update` só para o dono, testada no emulador (Modo Perdido) |
 | Scraping da página pública para coletar contatos em massa | Rate limiting na Cloud Function; considerar CAPTCHA se abuso for detectado |

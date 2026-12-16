@@ -85,3 +85,5 @@ graph LR
 | Agendar consultas | Tutor | RF27–RF30 |
 | Ver, publicar e excluir fotos do pet (também no Memorial) | Tutor | RF37–RF42 |
 | Gerar e compartilhar cartaz de pet desaparecido | Tutor | RF43–RF49 |
+| Marcar o pet como perdido e como encontrado (Modo Perdido) | Tutor | RF61–RF64, RF66 |
+| Ver o aviso "Este pet está perdido" na página pública (só se publicada) | Visitante | RF65 |
