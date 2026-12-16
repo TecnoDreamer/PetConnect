@@ -10,7 +10,9 @@ import '../providers/pet_providers.dart';
 /// Protege uma rota de pet pela situação dele (Memorial do Pet).
 ///
 /// - Rotas operacionais (perfil, vacinas, consultas, histórico,
-///   localização, edição, configurações): exigem [SituacaoPet.ativo].
+///   localização, edição, configurações): [SituacaoPet.ativo] aqui quer
+///   dizer **vivo** — abrem para pet ativo e para pet marcado como perdido
+///   (Modo Perdido, issue #45).
 /// - Rotas do memorial: exigem [SituacaoPet.falecido].
 /// - Galeria de fotos: [exige] nulo, vale para as duas situações (só
 ///   confere o dono).
@@ -74,7 +76,12 @@ class _PetSituacaoGuardState extends ConsumerState<PetSituacaoGuard> {
         if (pet.userId != uid) {
           return const _Moldura(child: _Aviso(mensagem: 'Pet não encontrado.'));
         }
-        if (exige == null || pet.situacao == exige) return child;
+        final atende = switch (exige) {
+          null => true,
+          SituacaoPet.falecido => pet.falecido,
+          SituacaoPet.ativo || SituacaoPet.desaparecido => pet.vivo,
+        };
+        if (atende) return child;
         return _Moldura(
           child: pet.falecido
               ? _Aviso(

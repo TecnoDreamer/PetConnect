@@ -20,6 +20,9 @@ rules_version = '2';
 //     pet ou o perfil do dono (exclusão do pet ou da conta).
 //   - `fotos` (galeria): só o dono, inclusive de pet falecido; criação
 //     validada campo a campo, sem edição.
+//   - `situacao` do pet (Modo Perdido, issue #45, ADR 0010): só ATIVO,
+//     DESAPARECIDO ou FALECIDO; pet novo nasce ATIVO; FALECIDO não vira
+//     DESAPARECIDO. Pet perdido continua recebendo registros clínicos.
 //
 // Pegadinhas que continuam valendo (aprendidas na FASE 11):
 //   - Blocos `match` somam por OR: um `if false` não vence outra regra que
@@ -53,15 +56,32 @@ service cloud.firestore {
           if logado() && request.auth.uid == userId;
     }
 
+    // Situação do pet (Memorial e Modo Perdido, ADR 0010). Ausente = ATIVO
+    // (pets legados). Só estes três valores existem.
+    function situacaoDe(dados) {
+      return dados.get('situacao', 'ATIVO');
+    }
+    function situacaoConhecida(valor) {
+      return valor in ['ATIVO', 'DESAPARECIDO', 'FALECIDO'];
+    }
+
     match /Pets/{petId} {
       allow read, delete: if logado() && ehDonoDoPet(resource.data);
+      // Pet novo nasce ativo: perdido ou falecido só por mudança de
+      // situação, com evento de auditoria.
       allow create: if logado()
-          && request.resource.data.userId == request.auth.uid;
+          && request.resource.data.userId == request.auth.uid
+          && situacaoDe(request.resource.data) == 'ATIVO';
       // O pet continua sendo do mesmo tutor depois do update: não dá para
-      // transferir para outra conta.
+      // transferir para outra conta. A situação fica num valor conhecido, e
+      // pet no Memorial não pode ser marcado como perdido (para voltar à
+      // vida, só "corrigir marcação", que leva a ATIVO).
       allow update: if logado()
           && ehDonoDoPet(resource.data)
-          && ehDonoDoPet(request.resource.data);
+          && ehDonoDoPet(request.resource.data)
+          && situacaoConhecida(situacaoDe(request.resource.data))
+          && !(situacaoDe(resource.data) == 'FALECIDO'
+              && situacaoDe(request.resource.data) == 'DESAPARECIDO');
 
       function pet() {
         return get(/databases/$(database)/documents/Pets/$(petId));

@@ -6,6 +6,7 @@ import '../../../../core/theme/app_palette.dart';
 import '../../../../core/utils/br_date.dart';
 import '../../domain/pet.dart';
 import '../providers/vacina_providers.dart';
+import 'modo_perdido.dart';
 import 'pet_gender_badge.dart';
 import 'vaccine_pending_badge.dart';
 
@@ -56,6 +57,7 @@ class PetCard extends ConsumerWidget {
       if (pet.genero.isNotEmpty) pet.genero.toLowerCase(),
     ];
     final semanticsLabel = '${semanticsPartes.join(', ')}.'
+        '${pet.desaparecido ? ' Marcado como perdido.' : ''}'
         '${semVacinaCadastrada ? ' Nenhuma vacina cadastrada.' : ''}';
 
     return Semantics(
@@ -131,7 +133,9 @@ class PetCard extends ConsumerWidget {
                                   color: colors.textMuted, fontSize: 13),
                             ),
                           ],
-                          if (pet.genero.isNotEmpty || semVacinaCadastrada) ...[
+                          if (pet.genero.isNotEmpty ||
+                              semVacinaCadastrada ||
+                              pet.desaparecido) ...[
                             const SizedBox(height: 8),
                             // Wrap (não Row): em telas estreitas, o badge
                             // de vacina pendente quebra pra linha de baixo
@@ -140,6 +144,8 @@ class PetCard extends ConsumerWidget {
                               spacing: 8,
                               runSpacing: 6,
                               children: [
+                                // Primeiro: é o que o tutor mais precisa ver.
+                                if (pet.desaparecido) const SeloPerdido(),
                                 if (pet.genero.isNotEmpty)
                                   PetGenderBadge(genero: pet.genero),
                                 VaccinePendingBadge(

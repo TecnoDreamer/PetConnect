@@ -168,7 +168,7 @@ const comoBeto = () => env.authenticatedContext(BETO).firestore();
 const anonimo = () => env.unauthenticatedContext().firestore();
 
 // Mesma escrita que FirebasePetRepository.alterarSituacao faz.
-function alterarSituacao(db, petId, { anterior, nova, atorId }) {
+function alterarSituacao(db, petId, { anterior, nova, atorId, motivo = 'registro_falecimento' }) {
   return runTransaction(db, async (tx) => {
     const ref = doc(db, 'Pets', petId);
     await tx.get(ref);
@@ -177,7 +177,7 @@ function alterarSituacao(db, petId, { anterior, nova, atorId }) {
       atorId,
       situacaoAnterior: anterior,
       situacaoNova: nova,
-      motivo: 'registro_falecimento',
+      motivo,
       resultado: 'aplicado',
       origem: 'app',
       em: serverTimestamp(),
@@ -428,6 +428,119 @@ describe('eventosSituacao (Memorial)', () => {
 
   it('o memorial (documento do pet falecido) continua legível pelo dono', async () => {
     await assertSucceeds(getDoc(doc(comoAna(), 'Pets', 'petAnaFalecido')));
+  });
+});
+
+describe('Modo Perdido (situação DESAPARECIDO, issue #45)', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'Pets', 'petAnaPerdido'), {
+        userId: ANA,
+        nome: 'Nina',
+        situacao: 'DESAPARECIDO',
+      });
+      await setDoc(doc(db, 'Pets', 'petAnaPerdido', 'vacinas', 'r1'), { nota: 'a' });
+    });
+  });
+
+  it('marcar como perdido: ATIVO → DESAPARECIDO com evento', async () => {
+    await assertSucceeds(
+      alterarSituacao(comoAna(), 'petAna', {
+        anterior: 'ATIVO',
+        nova: 'DESAPARECIDO',
+        atorId: ANA,
+        motivo: 'marcado_perdido',
+      }),
+    );
+  });
+
+  it('marcar como encontrado: DESAPARECIDO → ATIVO com evento', async () => {
+    await assertSucceeds(
+      alterarSituacao(comoAna(), 'petAnaPerdido', {
+        anterior: 'DESAPARECIDO',
+        nova: 'ATIVO',
+        atorId: ANA,
+        motivo: 'marcado_encontrado',
+      }),
+    );
+  });
+
+  it('pet perdido pode ter o falecimento registrado', async () => {
+    await assertSucceeds(
+      alterarSituacao(comoAna(), 'petAnaPerdido', {
+        anterior: 'DESAPARECIDO',
+        nova: 'FALECIDO',
+        atorId: ANA,
+      }),
+    );
+  });
+
+  it('pet no Memorial não pode ser marcado como perdido, nem com evento', async () => {
+    await assertFails(
+      alterarSituacao(comoAna(), 'petAnaFalecido', {
+        anterior: 'FALECIDO',
+        nova: 'DESAPARECIDO',
+        atorId: ANA,
+        motivo: 'marcado_perdido',
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(comoAna(), 'Pets', 'petAnaFalecido'), { situacao: 'DESAPARECIDO' }),
+    );
+  });
+
+  it('situação desconhecida é negada', async () => {
+    await assertFails(updateDoc(doc(comoAna(), 'Pets', 'petAna'), { situacao: 'SUMIDO' }));
+    await assertFails(
+      alterarSituacao(comoAna(), 'petAna', {
+        anterior: 'ATIVO',
+        nova: 'SUMIDO',
+        atorId: ANA,
+        motivo: 'marcado_perdido',
+      }),
+    );
+  });
+
+  it('outro tutor não marca nem encerra o Modo Perdido', async () => {
+    await assertFails(
+      alterarSituacao(comoBeto(), 'petAna', {
+        anterior: 'ATIVO',
+        nova: 'DESAPARECIDO',
+        atorId: BETO,
+        motivo: 'marcado_perdido',
+      }),
+    );
+    await assertFails(
+      alterarSituacao(comoBeto(), 'petAnaPerdido', {
+        anterior: 'DESAPARECIDO',
+        nova: 'ATIVO',
+        atorId: BETO,
+        motivo: 'marcado_encontrado',
+      }),
+    );
+    await assertFails(getDoc(doc(comoBeto(), 'Pets', 'petAnaPerdido')));
+    await assertFails(getDoc(doc(anonimo(), 'Pets', 'petAnaPerdido')));
+  });
+
+  it('pet novo nasce ativo: criar já perdido ou falecido é negado', async () => {
+    const pets = collection(comoAna(), 'Pets');
+    await assertSucceeds(addDoc(pets, { userId: ANA, nome: 'Novo', situacao: 'ATIVO' }));
+    await assertFails(addDoc(pets, { userId: ANA, nome: 'Novo', situacao: 'DESAPARECIDO' }));
+    await assertFails(addDoc(pets, { userId: ANA, nome: 'Novo', situacao: 'FALECIDO' }));
+  });
+
+  it('pet perdido: o dono edita o perfil e os registros clínicos', async () => {
+    const db = comoAna();
+    await assertSucceeds(updateDoc(doc(db, 'Pets', 'petAnaPerdido'), { nome: 'Nina 2' }));
+    await assertSucceeds(addDoc(collection(db, 'Pets', 'petAnaPerdido', 'vacinas'), { nota: 'n' }));
+    await assertSucceeds(
+      updateDoc(doc(db, 'Pets', 'petAnaPerdido', 'vacinas', 'r1'), { nota: 'x' }),
+    );
+  });
+
+  it('pet perdido sai inteiro na exclusão, como o app faz', async () => {
+    await assertSucceeds(apagarPetComoOApp(comoAna(), 'petAnaPerdido'));
   });
 });
 

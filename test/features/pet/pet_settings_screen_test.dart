@@ -173,6 +173,7 @@ void main() {
 
       expect(find.text('Editar perfil'), findsOneWidget);
       expect(find.text('Dados de Felícia'), findsNothing);
+      await tester.scrollUntilVisible(find.text('Excluir perfil do pet'), 200);
       expect(find.text('Excluir perfil do pet'), findsOneWidget);
       expect(find.text('Remove Felícia do aplicativo'), findsNothing);
     });
@@ -227,6 +228,7 @@ void main() {
       await tester.pumpWidget(_appPara(repo, id));
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(find.text('Excluir perfil do pet'), 200);
       await tester.tap(find.text('Excluir perfil do pet'));
       await tester.pumpAndSettle();
 
@@ -247,6 +249,7 @@ void main() {
       await tester.pumpWidget(_appPara(repo, id));
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(find.text('Excluir perfil do pet'), 200);
       await tester.tap(find.text('Excluir perfil do pet'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancelar'));

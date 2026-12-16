@@ -16,6 +16,7 @@ import '../providers/cartaz_providers.dart';
 import '../providers/limpeza_providers.dart';
 import '../providers/pet_providers.dart';
 import '../widgets/cover_position_editor.dart';
+import '../widgets/modo_perdido.dart';
 import '../widgets/pet_cover_image.dart';
 
 const _tamanhoMaximoCapa = 5 * 1024 * 1024; // 5MB — ver docs/seguranca.md.
@@ -46,7 +47,20 @@ class _PetSettingsScreenState extends ConsumerState<PetSettingsScreen> {
   bool _removendoCapa = false;
   bool _salvandoPosicao = false;
   bool _excluindo = false;
+  bool _alterandoModoPerdido = false;
   String? _error;
+
+  Future<void> _alterarModoPerdido(Pet pet, {required bool perdido}) async {
+    if (_alterandoModoPerdido) return;
+    if (!await confirmarModoPerdido(context, pet, perdido: perdido)) return;
+    if (!mounted) return;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final mensagens = ScaffoldMessenger.of(context);
+    setState(() => _alterandoModoPerdido = true);
+    await gravarModoPerdido(
+        container: container, mensagens: mensagens, pet: pet, perdido: perdido);
+    if (mounted) setState(() => _alterandoModoPerdido = false);
+  }
 
   bool get _ocupadoComCapa =>
       _enviandoCapa || _removendoCapa || _salvandoPosicao;
@@ -382,6 +396,28 @@ class _PetSettingsScreenState extends ConsumerState<PetSettingsScreen> {
                         style: TextStyle(color: colors.error, fontSize: 13)),
                   ),
                 if (ref.watch(petRepositoryProvider).suportaMemorial) ...[
+                  // Modo Perdido (issue #45): marcar e encerrar ficam aqui; o
+                  // perfil mostra a faixa com os atalhos enquanto durar.
+                  const SettingsSectionHeader(title: 'Pet perdido'),
+                  SettingsMenuTile(
+                    key: const ValueKey('modo-perdido'),
+                    icon: pet.desaparecido
+                        ? Icons.favorite_outline
+                        : Icons.campaign_outlined,
+                    title: pet.desaparecido
+                        ? 'Marcar como encontrado'
+                        : 'Marcar como perdido',
+                    isEnabled: !_alterandoModoPerdido,
+                    trailing: _alterandoModoPerdido
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : null,
+                    onTap: () =>
+                        _alterarModoPerdido(pet, perdido: !pet.desaparecido),
+                  ),
                   const SettingsSectionHeader(title: 'Memorial'),
                   SettingsMenuTile(
                     icon: Icons.local_florist_outlined,
