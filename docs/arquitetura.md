@@ -84,12 +84,14 @@ A UI nunca importa o Firebase SDK diretamente — sempre por meio de um reposit�
 2. **Testes de widget** para telas críticas (login, criação de pet).
 3. Repositórios têm interface própria justamente para permitir fakes nesses testes, sem precisar de um Firestore real.
 
-## Situação do pet (Memorial do Pet)
+## Situação do pet (Memorial do Pet e Modo Perdido)
 
-Pets têm uma situação (`SituacaoPet.ativo` / `falecido`). As rotas de pet
-ficam em `lib/routing/pet_routes.dart`, protegidas por `PetSituacaoGuard`:
-rotas operacionais só abrem para pets ativos e as do memorial só para
-falecidos, inclusive por link direto. As rotas do memorial são aninhadas
+Pets têm uma situação (`SituacaoPet.ativo` / `desaparecido` / `falecido`).
+As rotas de pet ficam em `lib/routing/pet_routes.dart`, protegidas por
+`PetSituacaoGuard`: rotas operacionais só abrem para pets vivos (ativos ou
+perdidos) e as do memorial só para falecidos, inclusive por link direto.
+As transições permitidas estão em `AlteracaoDeSituacao` e na ADR 0010
+(`docs/features/modo-perdido.md`). As rotas do memorial são aninhadas
 em `/memorial`, para que um `go` monte a pilha lista → memorial, e telas
 que podem ficar sozinhas na pilha usam `VoltarParaHome`
 (`docs/features/memorial-retorno-navegacao.md`). A transição passa sempre por

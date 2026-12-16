@@ -235,8 +235,9 @@ List<GoRoute> buildPetRoutes() => [
     ];
 
 /// Rotas operacionais de um pet (perfil, vacinas, consultas, histórico,
-/// localização, edição, configurações) só abrem para pets ativos — também
-/// por link direto, não só pelos botões (Memorial do Pet).
+/// localização, edição, configurações) só abrem para pets vivos — ativos
+/// ou perdidos (Modo Perdido, issue #45) — também por link direto, não só
+/// pelos botões (Memorial do Pet).
 Widget _soPetAtivo(GoRouterState state, Widget tela) => PetSituacaoGuard(
       petId: state.pathParameters['id']!,
       exige: SituacaoPet.ativo,

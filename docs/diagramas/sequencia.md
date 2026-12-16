@@ -80,8 +80,8 @@ sequenceDiagram
             API-->>Web: {"shared": false} (no-store)
             Web-->>Visitante: "cadastrado no PetConnect" + formulário
         else consentimento ativo
-            API-->>Web: só os campos marcados (no-store)
-            Web-->>Visitante: dados autorizados + formulário
+            API-->>Web: só os campos marcados (no-store), lost=true se DESAPARECIDO
+            Web-->>Visitante: dados autorizados + formulário<br/>("Este pet está perdido" no topo, se lost)
         end
         Web-)API: POST /events {"type":"qr_page_opened"} (sem coordenada, sem esperar)
         API->>Mongo: qr_access_events (pet e hora, TTL 90 dias)

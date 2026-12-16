@@ -70,6 +70,19 @@ lojas ainda; as entradas abaixo estão agrupadas por entrega.
 
 ### Adicionado
 
+- Modo Perdido do pet (issue #45, ADR 0010): nas Configurações do pet, o
+  tutor marca o pet como perdido, com confirmação. A Home mostra o selo
+  "Perdido" e o perfil, a faixa "perdido desde" com atalhos para o cartaz,
+  os avistamentos do QR e "Marcar como encontrado". Cada marcação fica no
+  histórico de situação (`marcado_perdido`, `marcado_encontrado`); nada é
+  apagado e o pet perdido mantém todos os recursos. Pet perdido pode ter o
+  falecimento registrado; pet no Memorial não vira perdido. Sem rede, nada
+  muda e o app avisa. Desligado no modo `USE_API_PETS`.
+  - Página do QR: com a página publicada, destaque "Este pet está perdido"
+    (depende do campo `lost` da API, em PR separado, e do deploy do Hosting).
+  - Regras do Firestore: `situacao` só `ATIVO`, `DESAPARECIDO` ou
+    `FALECIDO`; pet novo nasce `ATIVO`; `FALECIDO → DESAPARECIDO` negado.
+    Testes no emulador. **Deploy pendente**, pelo proprietário.
 - Cartão de Emergência do pet (issue #41): alergias, medicamentos em uso,
   condições, tipo sanguíneo confirmado, observações e contatos do veterinário
   e do tutor, num cartão privado por pet, com "Não informado" separado de

@@ -158,6 +158,35 @@ diagrama em `docs/features/galeria-fotos-pet.md` ("Arquitetura").
 
 ## Cartaz de pet desaparecido
 
+## Situação do pet (Memorial e Modo Perdido)
+
+```mermaid
+classDiagram
+    class SituacaoPet {
+        <<enumeration>>
+        ativo
+        desaparecido
+        falecido
+        +bool vivo
+    }
+    class AlteracaoDeSituacao {
+        +SituacaoPet nova
+        +MotivoAlteracaoSituacao motivo
+        +registrarFalecimento()
+        +corrigirMarcacao()
+        +marcarPerdido()
+        +marcarEncontrado()
+        +bool precisaAlterar(SituacaoPet anterior)
+    }
+    class TransicaoDeSituacaoInvalidaException
+    Pet --> SituacaoPet
+    AlteracaoDeSituacao --> SituacaoPet
+    AlteracaoDeSituacao ..> TransicaoDeSituacaoInvalidaException : lança
+    PetRepository ..> AlteracaoDeSituacao : alterarSituacao
+```
+
+Transições e motivos: ADR 0010 e `docs/features/modo-perdido.md`.
+
 `RascunhoCartaz`, `EspacoDeFoto`, `FotoDoCartaz` (galeria, perfil ou
 celular), `EnquadramentoFoto`, `ConteudoCartaz`, `CartazController`,
 `RascunhoCartazStore` e `DestinoDoCartaz`: ver

@@ -6,6 +6,7 @@ import '../../../../core/widgets/voltar_para_home.dart';
 import '../../../usuario/presentation/providers/auth_providers.dart';
 import '../providers/galeria_providers.dart';
 import '../providers/pet_providers.dart';
+import '../widgets/modo_perdido.dart';
 import '../widgets/pet_feature_grid.dart';
 import '../widgets/pet_profile_header.dart';
 import '../widgets/pet_secondary_actions.dart';
@@ -64,6 +65,10 @@ class PetDetailScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     PetProfileHeader(pet: pet),
+                    if (pet.desaparecido) ...[
+                      const SizedBox(height: 20),
+                      FaixaModoPerdido(pet: pet),
+                    ],
                     const SizedBox(height: 28),
                     PetFeatureGrid(pet: pet),
                     const SizedBox(height: 20),

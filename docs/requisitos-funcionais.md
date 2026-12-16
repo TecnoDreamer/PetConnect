@@ -35,7 +35,7 @@ Convenção: `RFxx` — identificador único, usado também para rastrear casos 
 |----|-----------|
 | RF16 | O sistema deve gerar um QR code único para cada pet cadastrado, exibido no perfil do pet. |
 | RF17 | Ao ser escaneado por qualquer pessoa, o QR code deve abrir uma página web pública com informações do pet destinadas à sua identificação e devolução, **só as que o tutor autorizou** (RF51). Sem autorização, a página mostra apenas que o pet está cadastrado e o formulário para avisar o tutor. |
-| RF18 | A página pública do QR code não deve exibir histórico médico, e-mail, endereço, ids internos nem a situação do pet; o contato do tutor só aparece se ele marcou (RF51). |
+| RF18 | A página pública do QR code não deve exibir histórico médico, e-mail, endereço, ids internos nem a situação do pet (exceto "perdido", só com a página publicada: RF65); o contato do tutor só aparece se ele marcou (RF51). |
 | RF19 | O sistema deve permitir ao tutor regenerar o QR code de um pet (ex: em caso de suspeita de uso indevido do código anterior). |
 | RF51 | O tutor escolhe, um a um, os dados que a página pública mostra (nome do pet, espécie, raça, cor, foto de perfil, nome do tutor, telefone ou WhatsApp) e publica com um consentimento explícito, registrado com data, versão do texto e escopo. Nenhuma caixa vem marcada; o telefone vale só para a página; desativar revoga na hora e apaga o telefone e o nome salvos para a página. Ver `docs/features/qr-compartilhamento-publico.md`. |
 | RF50 | O tutor baixa o QR code do pet para imprimir: PNG de alta resolução (salvo na galeria ou compartilhado) e PDF A4 com o QR vetorial em vários tamanhos. O arquivo tem o mesmo conteúdo do QR exibido e só o nome do pet como dado adicional. Ver `docs/features/qr-exportacao.md`. |
@@ -139,12 +139,25 @@ Privado na versão 1: nada vai para a página do QR nem para a API.
 | RF59 | Estados vazio, sem conexão (com e sem cache), sem permissão e erro são compreensíveis; uma gravação sem rede não perde o formulário; uma edição feita em outro lugar não é sobrescrita. (RF-41-08) | `cartao_emergencia_telas_test.dart` (offline, conflito, toque duplo), `cartao_emergencia_repository_test.dart` (revisão), CT46 |
 | RF60 | Excluir o pet ou a conta apaga o cartão. | `firebase_pet_repository_exclusao_test.dart`, `firebase_usuario_repository_test.dart`, `regras.test.js` (cascata), CT47 |
 
+## Modo Perdido do pet
+
+Detalhes em `docs/features/modo-perdido.md` e ADR 0010 (issue #45).
+
+| ID | Requisito | Testes |
+|----|-----------|--------|
+| RF61 | Nas Configurações de um pet ativo, o tutor marca o pet como perdido, com confirmação que explica o que acontece; cancelar não grava nada; sem rede, avisa e nada muda. | `modo_perdido_telas_test.dart` (Configurações), `modo_perdido_repository_test.dart`, CT48 |
+| RF62 | Pet perdido mostra o selo "Perdido" no card da Home e, no perfil, a faixa "perdido desde" com Abrir cartaz, Ver avistamentos e Marcar como encontrado, com texto para leitor de tela. | `modo_perdido_telas_test.dart` (Perfil, Home), CT49 |
+| RF63 | O tutor marca o pet como encontrado (na faixa ou nas Configurações); o pet volta a ativo e o histórico guarda as duas marcações. | `modo_perdido_repository_test.dart`, `modo_perdido_telas_test.dart`, CT50 |
+| RF64 | Só existem as transições da ADR 0010; repetir a marcação não grava nada; pet no Memorial não vira perdido; pet perdido pode ter o falecimento registrado; outra conta não marca. | `modo_perdido_repository_test.dart` (transições), `regras.test.js` (Modo Perdido), CT51 |
+| RF65 | Com a página do QR publicada, um pet perdido aparece com o destaque "Este pet está perdido"; sem publicação, nada sobre a situação aparece. | `pagina_publica_qr_test.dart` (Modo Perdido), testes da API, CT52 |
+| RF66 | O pet perdido mantém todos os recursos (vacinas, consultas, histórico, localização, galeria, cartão, QR e cartaz) e a edição do perfil não muda a situação. | `modo_perdido_telas_test.dart` (rotas, guard), `modo_perdido_repository_test.dart`, `regras.test.js`, CT53 |
+
 ## Fora de escopo nesta fase
 
 - Chat entre tutor e quem encontrou o pet.
 - Geolocalização em tempo real do pet.
 - Múltiplos tutores compartilhando o mesmo pet (ex: casais, famílias).
 - Curtidas, comentários, feed e perfis públicos na galeria de fotos.
-- Estado "desaparecido" no pet, aviso "ENCONTRADO" e publicação do cartaz no app (ADR 0007).
+- Aviso "ENCONTRADO" no cartaz, publicação do cartaz no app (ADR 0007) e mapa ou lista pública de pets perdidos.
 
 Esses itens podem voltar como requisitos futuros, mas não fazem parte da primeira versão.

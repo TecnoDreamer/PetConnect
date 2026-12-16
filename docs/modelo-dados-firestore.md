@@ -39,10 +39,10 @@ Reconciliado com a estrutura real já existente no projeto Firebase (`pet-connec
 | `telefone` | string \| null | contato a exibir na página pública do QR code; se nulo, cai no `telefone` do usuário dono |
 | `userId` | string | referencia o `docId`/UID do usuário dono (ver nota acima) |
 | **`vacinado`** | boolean | **novo campo, adicionado nesta fase** — indica se o pet está vacinado (RF20-A) |
-| `situacao` | string \| ausente | Memorial do Pet: `"ATIVO"` ou `"FALECIDO"`; **ausente = ATIVO** (pets legados). Só muda por `PetRepository.alterarSituacao`. |
+| `situacao` | string \| ausente | `"ATIVO"`, `"DESAPARECIDO"` (Modo Perdido, ADR 0010) ou `"FALECIDO"` (Memorial); **ausente = ATIVO** (pets legados). Só muda por `PetRepository.alterarSituacao`. As regras aceitam só esses valores e criação só como ATIVO. |
 | `dataFalecimento` | string \| ausente | `"dd/MM/yyyy"`, opcional (nunca inventada) |
 | `homenagem` | string \| ausente | texto opcional do tutor exibido no memorial |
-| `situacaoAtualizadaEm` | timestamp \| ausente | horário (servidor) da última mudança de situação |
+| `situacaoAtualizadaEm` | timestamp \| ausente | horário (servidor) da última mudança de situação; no Modo Perdido, "perdido desde" |
 
 > ⚠️ **A confirmar**: o campo `dono` parece redundante com `userId` (ambos apontariam para o tutor). Pode ser um campo legado, ou guardar o **nome** do dono de forma denormalizada (para exibir sem precisar buscar `Usuarios`) em vez do ID. Precisa confirmação antes de decidirmos se ele é usado, ignorado, ou removido.
 
@@ -107,9 +107,9 @@ gravado na mesma transação da mudança no pet.
 | Campo | Tipo | Observação |
 |---|---|---|
 | `atorId` | string | uid de quem fez a alteração |
-| `situacaoAnterior` | string | `"ATIVO"` / `"FALECIDO"` |
-| `situacaoNova` | string | `"ATIVO"` / `"FALECIDO"` |
-| `motivo` | string | `"registro_falecimento"` / `"correcao_marcacao"` |
+| `situacaoAnterior` | string | `"ATIVO"` / `"DESAPARECIDO"` / `"FALECIDO"` |
+| `situacaoNova` | string | `"ATIVO"` / `"DESAPARECIDO"` / `"FALECIDO"` |
+| `motivo` | string | `"registro_falecimento"` / `"correcao_marcacao"` / `"marcado_perdido"` / `"marcado_encontrado"` |
 | `resultado` | string | `"aplicado"` |
 | `origem` | string | `"app"` |
 | `em` | timestamp | horário do servidor |
