@@ -1,19 +1,30 @@
-/// Situação do pet (Memorial do Pet, ver docs/features/memorial-pet.md).
+/// Situação do pet (Memorial do Pet, ver docs/features/memorial-pet.md, e
+/// Modo Perdido, ver docs/features/modo-perdido.md).
 ///
-/// Gravada no Firestore como `situacao: 'ATIVO' | 'FALECIDO'`. Documentos
-/// sem o campo — todos os pets anteriores ao Memorial — são tratados como
-/// [ativo]: até esta versão não havia nenhuma forma de registrar
-/// falecimento no app, então nenhum pet legado pode estar falecido.
+/// Gravada no Firestore como `situacao: 'ATIVO' | 'DESAPARECIDO' |
+/// 'FALECIDO'`. Documentos sem o campo — todos os pets anteriores ao
+/// Memorial — são tratados como [ativo]: até esta versão não havia nenhuma
+/// forma de registrar falecimento no app, então nenhum pet legado pode estar
+/// falecido. Um valor desconhecido também conta como [ativo].
+///
+/// Um campo só para vida e desaparecimento (ADR 0010): um pet nunca fica
+/// "falecido e perdido" ao mesmo tempo, e a mesma transação com auditoria
+/// (`eventosSituacao`) vale para as duas coisas.
 enum SituacaoPet {
   ativo('ATIVO'),
+  desaparecido('DESAPARECIDO'),
   falecido('FALECIDO');
 
   const SituacaoPet(this.valor);
 
   final String valor;
 
+  /// Ativo ou desaparecido: o perfil, as vacinas, as consultas e o resto
+  /// continuam abertos. Só o falecido vai para o Memorial.
+  bool get vivo => this != falecido;
+
   static SituacaoPet doBanco(Object? valor) =>
-      valor == falecido.valor ? falecido : ativo;
+      values.firstWhere((s) => s.valor == valor, orElse: () => ativo);
 }
 
 /// Espelha a coleção `Pets` já existente no Firestore, com o campo
@@ -42,6 +53,7 @@ class Pet {
     this.qrCodeId,
     this.qrPublicId,
     this.situacao = SituacaoPet.ativo,
+    this.situacaoAtualizadaEm,
     this.dataFalecimento,
     this.homenagem,
   });
@@ -98,6 +110,12 @@ class Pet {
 
   final SituacaoPet situacao;
 
+  /// Horário do servidor da última mudança de [situacao]. Para um pet
+  /// [desaparecido], é desde quando ele está marcado como perdido. Nulo em
+  /// pets que nunca mudaram de situação e enquanto o servidor não confirma
+  /// a escrita.
+  final DateTime? situacaoAtualizadaEm;
+
   /// Formato `dd/MM/yyyy`. Opcional — nunca é inventada quando o tutor não
   /// informa.
   final String? dataFalecimento;
@@ -106,6 +124,12 @@ class Pet {
   final String? homenagem;
 
   bool get falecido => situacao == SituacaoPet.falecido;
+
+  /// Marcado como perdido pelo tutor (Modo Perdido, issue #45).
+  bool get desaparecido => situacao == SituacaoPet.desaparecido;
+
+  /// Ver [SituacaoPet.vivo].
+  bool get vivo => situacao.vivo;
 
   factory Pet.fromMap(String id, Map<String, dynamic> map) {
     return Pet(
@@ -128,6 +152,11 @@ class Pet {
       qrCodeId: map['qrCodeId'] as String?,
       qrPublicId: map['qrPublicId'] as String?,
       situacao: SituacaoPet.doBanco(map['situacao']),
+      // O repositório do Firestore converte o Timestamp antes de chegar
+      // aqui; o domínio não depende do pacote do Firestore.
+      situacaoAtualizadaEm: map['situacaoAtualizadaEm'] is DateTime
+          ? map['situacaoAtualizadaEm'] as DateTime
+          : null,
       dataFalecimento: map['dataFalecimento'] as String?,
       homenagem: map['homenagem'] as String?,
     );
@@ -194,6 +223,7 @@ class Pet {
       qrCodeId: qrCodeId ?? this.qrCodeId,
       qrPublicId: qrPublicId,
       situacao: situacao,
+      situacaoAtualizadaEm: situacaoAtualizadaEm,
       dataFalecimento: dataFalecimento,
       homenagem: homenagem,
     );

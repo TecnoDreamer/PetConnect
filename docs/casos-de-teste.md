@@ -223,3 +223,28 @@ Roteiro no aparelho: `docs/validation/cartao-emergencia.md`.
 
 ### CT47 — Exclusão (RF60)
 - **Resultado esperado**: excluir o pet ou a conta apaga `Pets/{petId}/emergencia/cartao`.
+
+## Modo Perdido do pet
+
+Roteiro no aparelho: `docs/validation/modo-perdido.md`.
+
+### CT48 — Marcar como perdido (RF61)
+- **Passos**: perfil de um pet ativo → ⚙ → Pet perdido → Marcar como perdido → Cancelar; repetir e confirmar; repetir sem rede.
+- **Resultado esperado**: cancelar não muda nada; confirmar mostra "{nome} está marcado como perdido."; sem rede, "Não foi possível salvar agora. Nada foi alterado." e o pet continua ativo.
+
+### CT49 — Selo e faixa (RF62)
+- **Resultado esperado**: card da Home com "Perdido" (ícone e texto); perfil com "{nome} está perdido desde dd/mm/aaaa" e os três botões; leitor de tela anuncia "Marcado como perdido."
+
+### CT50 — Encontrado (RF63)
+- **Passos**: na faixa, Marcar como encontrado → confirmar.
+- **Resultado esperado**: selo e faixa somem; Configurações volta a mostrar "Marcar como perdido"; vacinas, consultas e histórico continuam lá.
+
+### CT51 — Transições e outra conta (RF64)
+- **Resultado esperado**: pet perdido pode ter o falecimento registrado; pet no Memorial não tem a opção; outra conta não abre o pet perdido, nem por link direto.
+
+### CT52 — Página pública (RF65)
+- **Passos**: pet perdido com a página publicada → escanear o QR; desativar a publicação → escanear de novo; marcar como encontrado → recarregar.
+- **Resultado esperado**: destaque "Este pet está perdido" só no primeiro caso; sem publicação, a página neutra; encontrado, o destaque some.
+
+### CT53 — Recursos do pet perdido (RF66)
+- **Resultado esperado**: vacinas, consultas, histórico, localização, galeria, cartão de emergência, QR e cartaz abrem e salvam; editar o perfil mantém o selo.

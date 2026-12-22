@@ -31,9 +31,9 @@ Levantadas em `lib/features/*/data/firebase_*_repository.dart`.
 | Excluir conta | a mesma cascata de "Editar/apagar pet" (`apagarSubcolecoesDoPet`) para cada pet; depois **um lote** com `eventosSituacao` de cada pet, os pets e `Usuarios/{uid}`; depois o usuário do Auth | dono; exclusão permitida mesmo com pet falecido; eventos só no lote que apaga o perfil |
 | Listar pets | `Pets where userId == uid` | `userId == uid` (a consulta é aceita porque filtra pelo dono) |
 | Abrir pet | `get Pets/{id}` | dono |
-| Criar pet | `add Pets` com `userId` = UID | `userId == uid` |
+| Criar pet | `add Pets` com `userId` = UID | `userId == uid`; `situacao` ausente ou `ATIVO` |
 | Editar/apagar pet | `update Pets/{id}` (o `toMap` reenvia `userId`); apagar = `delete` de `vacinas`, `consultas`, `historicoMedico`, `localizacoes` e `fotos` do pet (`subcolecoesApagadasComOPet`), depois **um lote** com `eventosSituacao` do pet e `delete Pets/{id}` (ver abaixo) | dono antes e depois (sem transferir); exclusão permitida mesmo com pet falecido |
-| Registrar falecimento / corrigir | transação: `update Pets/{id}` (`situacao`) + `set eventosSituacao/{novo}` | dono; evento descreve a mudança real |
+| Registrar falecimento / corrigir; marcar perdido / encontrado (#45) | transação: `update Pets/{id}` (`situacao`) + `set eventosSituacao/{novo}` | dono; evento descreve a mudança real; só `ATIVO`, `DESAPARECIDO` ou `FALECIDO`; `FALECIDO → DESAPARECIDO` negado |
 | Vacinas, consultas, histórico, localizações | listar, `add`/`set`, `update`, `delete` em `Pets/{id}/<sub>` | dono do pet pai; criar/alterar bloqueado se `FALECIDO` |
 | Galeria de fotos (`GALERIA_FOTOS`) | listar (`orderBy criadoEm`), `set`, `delete` em `Pets/{id}/fotos`; a exclusão do pet apaga a subcoleção antes dele | dono do pet pai, também com pet `FALECIDO`; criação validada campo a campo; sem `update` |
 | Página pública do QR | **não usa o Firestore**: `GET /api/v1/public/pets/{id}` na API (Render/MongoDB) | não afetada |

@@ -68,6 +68,7 @@ stateDiagram-v2
     [*] --> ATIVO: cadastro (ou pet legado sem o campo)
     ATIVO --> FALECIDO: Registrar falecimento\n(Configurações do Pet + confirmação)
     FALECIDO --> ATIVO: Corrigir informação de falecimento\n(Configurações do memorial + confirmação)
+    DESAPARECIDO --> FALECIDO: Registrar falecimento de pet perdido\n(Modo Perdido, ADR 0010)
     ATIVO --> ATIVO: pedido repetido → nada é gravado
     FALECIDO --> FALECIDO: pedido repetido → nada é gravado
 ```
@@ -137,6 +138,8 @@ sem evento, ou o contrário).
     `/consultas(...)`, `/localizacao(...)` e `/falecimento`) só abrem para
     pet **ativo**;
   - as do memorial só abrem para pet **falecido**.
+  - Desde o Modo Perdido (#45, `docs/features/modo-perdido.md`), "ativo"
+    no guard quer dizer **vivo**: pet perdido abre as rotas operacionais.
 
   Isso vale para links diretos e antigos, não só para os botões. Um pet
   bloqueado mostra uma mensagem e o caminho certo ("Abrir memorial" ou

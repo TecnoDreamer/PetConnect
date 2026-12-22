@@ -108,6 +108,36 @@ void main() {
     });
   });
 
+  group('Modo Perdido (issue #45)', () {
+    final render = html.substring(html.indexOf('function renderPet('),
+        html.indexOf('function newRequestId('));
+
+    test('o destaque só aparece quando a API manda lost: true', () {
+      expect(render, contains('if (pet.lost === true)'));
+      expect(render, contains('Este pet está perdido'));
+      expect(RegExp('Este pet está perdido').allMatches(html), hasLength(1));
+    });
+
+    test('nada de "perdido" sem consentimento: o neutro retorna antes', () {
+      final neutro = render.indexOf('if (pet.shared === false)');
+      final retorno = render.indexOf('return;', neutro);
+      expect(neutro, greaterThanOrEqualTo(0));
+      expect(render.indexOf('pet.lost'), greaterThan(retorno));
+    });
+
+    test('é anunciado ao leitor de tela e não depende só de cor', () {
+      expect(render, contains('class="lost-alert" role="alert">⚠️'));
+      expect(html, contains('.lost-alert {'));
+    });
+
+    test('o texto não inventa contato nem expõe dado novo', () {
+      final alerta = render.substring(render.indexOf('if (pet.lost === true)'),
+          render.indexOf('// `photos` só vem'));
+      expect(alerta, isNot(contains('escapeHtml(pet.')));
+      expect(alerta, contains('pet.publicContactPhone ?'));
+    });
+  });
+
   test('continua fora dos buscadores', () {
     expect(html, contains('<meta name="robots" content="noindex" />'));
   });

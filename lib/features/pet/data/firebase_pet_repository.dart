@@ -19,8 +19,9 @@ class FirebasePetRepository implements PetRepository {
     // Filtra por userId (RF12) — isolamento também é reforçado pelas regras
     // de segurança do Firestore (docs/seguranca.md), não só aqui na query.
     return _pets.where('userId', isEqualTo: userId).snapshots().map((snapshot) {
-      final pets =
-          snapshot.docs.map((doc) => Pet.fromMap(doc.id, doc.data())).toList();
+      final pets = snapshot.docs
+          .map((doc) => Pet.fromMap(doc.id, _comDatas(doc.data())))
+          .toList();
       pets.sort((a, b) => a.nome.compareTo(b.nome));
       return pets;
     });
@@ -31,8 +32,16 @@ class FirebasePetRepository implements PetRepository {
     return _pets.doc(petId).snapshots().map((doc) {
       final data = doc.data();
       if (!doc.exists || data == null) return null;
-      return Pet.fromMap(doc.id, data);
+      return Pet.fromMap(doc.id, _comDatas(data));
     });
+  }
+
+  /// Troca o `Timestamp` do Firestore por `DateTime`, que é o que o domínio
+  /// entende. Enquanto o servidor não confirma, o campo vem nulo.
+  static Map<String, dynamic> _comDatas(Map<String, dynamic> data) {
+    final em = data['situacaoAtualizadaEm'];
+    if (em is! Timestamp) return data;
+    return {...data, 'situacaoAtualizadaEm': em.toDate()};
   }
 
   @override
@@ -90,8 +99,11 @@ class FirebasePetRepository implements PetRepository {
         throw const PetNaoEncontradoException();
       }
 
+      // Lido dentro da transação: dois toques, ou dois aparelhos, nunca
+      // geram dois eventos, e uma transição que não existe (pet no Memorial
+      // marcado como perdido) é recusada sem gravar nada.
       final anterior = SituacaoPet.doBanco(data['situacao']);
-      if (anterior == alteracao.nova) return;
+      if (!alteracao.precisaAlterar(anterior)) return;
 
       final falecido = alteracao.nova == SituacaoPet.falecido;
       tx.update(petRef, {

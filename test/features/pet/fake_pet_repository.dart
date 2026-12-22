@@ -53,6 +53,9 @@ class FakePetRepository implements PetRepository {
   /// Se definido, [alterarSituacao] falha com este erro sem alterar nada.
   Object? erroAoAlterarSituacao;
 
+  /// Horário fixo para [Pet.situacaoAtualizadaEm]; nulo usa o relógio.
+  DateTime? agora;
+
   /// Eventos de auditoria gravados por [alterarSituacao].
   final eventosSituacao = <({String petId, String atorId, SituacaoPet nova})>[];
 
@@ -72,12 +75,13 @@ class FakePetRepository implements PetRepository {
     final pet = _store[petId];
     if (pet == null) throw const PetNaoEncontradoException();
     if (pet.userId != atorId) throw StateError('permission-denied');
-    if (pet.situacao == alteracao.nova) return;
+    if (!alteracao.precisaAlterar(pet.situacao)) return;
 
     final falecido = alteracao.nova == SituacaoPet.falecido;
     _store[petId] = Pet.fromMap(petId, {
       ...pet.toMap(),
       'situacao': alteracao.nova.valor,
+      'situacaoAtualizadaEm': agora ?? DateTime.now(),
       if (falecido) 'dataFalecimento': alteracao.dataFalecimento,
       if (falecido) 'homenagem': alteracao.homenagem,
     });
